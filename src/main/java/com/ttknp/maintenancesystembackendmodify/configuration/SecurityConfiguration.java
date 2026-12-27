@@ -43,7 +43,7 @@ public class SecurityConfiguration {
                                         // permitAll() it won't authenticates
                                         .requestMatchers(HttpMethod.POST, "/api/register/login").permitAll() // ** login and get jwt
                                         .requestMatchers(HttpMethod.POST, "/api/register/signIn").permitAll() // **
-                                        .requestMatchers( "/api/problem/**").permitAll() // **
+                                        .requestMatchers( "/api/problem/**").hasAuthority("admin") // ** the ui is admin only
 
                                         // ** Use Authority instead Rule becasue i don't need prefix as ROLE_
                                         .requestMatchers(HttpMethod.GET, "/api/register/selectOne").hasAnyAuthority("user","admin") // **

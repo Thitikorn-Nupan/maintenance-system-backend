@@ -64,6 +64,25 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
         );
     }
 
+    /** Same as findOneIncludeRelation but by invoice detail id. invoiceDetail is null when there is no such row */
+    public Invoice findOneIncludeRelationByIvId(Long ivId) {
+        String sql = "select * from invoices_detail b \n" +
+                "join problems b2 \n" +
+                "on b.pid = b2.pid \n" +
+                "join companies b3 \n" +
+                "on b.cid = b3.cid \n" +
+                "join members b4 \n" +
+                "on b.mid = b4.mid \n" +
+                "join invoices b5\n" +
+                "on b.iv_id = b5.iv_id \n" +
+                "where  b.iv_id = ?";
+        return jdbcSelectExecute.selectDynamicRelation(
+                sql,
+                new InvoiceJoinInvoicesDetailAndProblemAndMemberAndCompanyResultSetExtractor(),
+                ivId
+        );
+    }
+
     @Override
     public <U> Invoice findOneByPk(U pk) {
         return null;
