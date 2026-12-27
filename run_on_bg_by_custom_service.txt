@@ -1,0 +1,10 @@
+copy your custom service to /etc/systemd/system
+ex, take maintenance_system.service file to /etc/systemd/system/maintenance_system.service
+
+then reload / start / stop  service by
+sudo systemctl daemon-reload
+sudo systemctl enable maintenance_system.service
+sudo systemctl start maintenance_system.service
+
+see status
+sudo systemctl status maintenance_system.service
