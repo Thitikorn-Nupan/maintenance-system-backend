@@ -11,7 +11,14 @@ public class Company {
     @IgnoreGenerateSQL
     private Long cid;
     private String name;
+    /** The whole address in one line */
     private String address;
+    /** The same address in parts. All of them are null for a company from before these existed */
+    private String street;
+    private String subdistrict;
+    private String district;
+    private String province;
+    private String postcode;
     @Column(value = "c_phone")
     private String cPhone;
     @IgnoreGenerateSQL
@@ -45,6 +52,46 @@ public class Company {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public String getStreet() {
+        return street;
+    }
+
+    public void setStreet(String street) {
+        this.street = street;
+    }
+
+    public String getSubdistrict() {
+        return subdistrict;
+    }
+
+    public void setSubdistrict(String subdistrict) {
+        this.subdistrict = subdistrict;
+    }
+
+    public String getDistrict() {
+        return district;
+    }
+
+    public void setDistrict(String district) {
+        this.district = district;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public void setProvince(String province) {
+        this.province = province;
+    }
+
+    public String getPostcode() {
+        return postcode;
+    }
+
+    public void setPostcode(String postcode) {
+        this.postcode = postcode;
     }
 
     public String getcPhone() {

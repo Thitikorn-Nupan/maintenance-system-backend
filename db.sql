@@ -4,7 +4,12 @@ USE `maintenance_system_backend_modify`;
 CREATE TABLE IF NOT EXISTS `companies` (
   `cid` int NOT NULL AUTO_INCREMENT,
   `name` varchar(100) DEFAULT NULL,
-  `address` varchar(200) DEFAULT NULL,
+  `address` varchar(300) DEFAULT NULL,
+  `street` varchar(200) DEFAULT NULL,
+  `subdistrict` varchar(100) DEFAULT NULL,
+  `district` varchar(100) DEFAULT NULL,
+  `province` varchar(100) DEFAULT NULL,
+  `postcode` char(5) DEFAULT NULL,
   `c_phone` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   PRIMARY KEY (`cid`),
   UNIQUE KEY `phone` (`c_phone`) USING BTREE

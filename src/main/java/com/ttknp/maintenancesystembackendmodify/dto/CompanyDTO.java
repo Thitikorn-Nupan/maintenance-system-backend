@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 @Service
 public class CompanyDTO extends ModelJdbcExecuteHelper<Company> {
@@ -59,6 +60,7 @@ public class CompanyDTO extends ModelJdbcExecuteHelper<Company> {
     @Override
     @Transactional
     public Integer saveModel(Company model) {
+        checkAddress(model);
         try {
             int rowsAffected = jdbcUpdateExecute.insertOne(Company.class,model);
             saveProblems(jdbcSelectExecute.selectLastInsertId(), model.getProblems());
@@ -72,6 +74,7 @@ public class CompanyDTO extends ModelJdbcExecuteHelper<Company> {
     @Override
     @Transactional
     public Integer editModelByPk(Company model) {
+        checkAddress(model);
         try {
             int rowsAffected = jdbcUpdateExecute.updateOne(Company.class,model,"cid");
             if (rowsAffected > 0 && model.getProblems() != null) {
@@ -92,6 +95,19 @@ public class CompanyDTO extends ModelJdbcExecuteHelper<Company> {
                 .forEach(ivId -> jdbcUpdateExecute.deleteOne(Invoice.class, "iv_id", ivId));
         jdbcUpdateExecute.deleteOne(InvoiceDetail.class, "cid", pk);
         return jdbcUpdateExecute.deleteOne(Company.class,"cid",pk);
+    }
+
+    /** The parts of the address come together or not at all */
+    private static void checkAddress(Company company) {
+        List<String> parts = Stream.of(company.getStreet(), company.getSubdistrict(), company.getDistrict(), company.getProvince(), company.getPostcode())
+                .filter(part -> part != null && !part.isBlank())
+                .toList();
+        if (parts.isEmpty()) {
+            return;
+        }
+        if (parts.size() < 5 || !company.getPostcode().matches("\\d{5}")) {
+            throw new ContentNotAllowed(new RuntimeException("The address is not complete"));
+        }
     }
 
     private void saveProblems(Long cid, List<Problem> problems) throws IllegalAccessException {
