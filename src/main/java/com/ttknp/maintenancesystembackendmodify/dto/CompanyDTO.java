@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +21,11 @@ import java.util.Objects;
 @Service
 public class CompanyDTO extends ModelJdbcExecuteHelper<Company> {
 
-    /** Every company with the types of work it does */
+    /** Every company with the types of work it does, newest first */
     @Override
     public List<Company> findAll() {
         List<Company> companies = jdbcSelectExecute.selectAll(Company.class);
+        companies.sort(Comparator.comparing(Company::getCid).reversed());
         Map<Long, List<Problem>> problems = findProblemsByCid();
         companies.forEach(company -> company.setProblems(problems.getOrDefault(company.getCid(), List.of())));
         return companies;

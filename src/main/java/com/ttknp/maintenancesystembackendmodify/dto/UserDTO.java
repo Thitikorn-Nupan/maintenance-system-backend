@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -68,9 +69,12 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
         return update(user);
     }
 
+    /** Newest first */
     @Override
     public List<User> findAll() {
-        return jdbcSelectExecute.selectAll(User.class);
+        List<User> users = jdbcSelectExecute.selectAll(User.class);
+        users.sort(Comparator.comparing(User::getId).reversed());
+        return users;
     }
 
     @Override
