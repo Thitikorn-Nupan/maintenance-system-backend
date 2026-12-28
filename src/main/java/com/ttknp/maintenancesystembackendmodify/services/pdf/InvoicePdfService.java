@@ -19,7 +19,7 @@ import com.lowagie.text.pdf.PdfWriter;
 import com.ttknp.maintenancesystembackendmodify.entities.Company;
 import com.ttknp.maintenancesystembackendmodify.entities.Invoice;
 import com.ttknp.maintenancesystembackendmodify.entities.InvoiceDetail;
-import com.ttknp.maintenancesystembackendmodify.entities.Member;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -102,16 +102,16 @@ public class InvoicePdfService {
     }
 
     private PdfPTable people(InvoiceDetail detail) {
-        Member member = detail.getMember();
+        User user = detail.getUser();
         Company company = detail.getCompany();
         PdfPTable table = table(22, 1, 1);
 
         PdfPCell resident = cell();
         resident.setPaddingRight(16);
         resident.addElement(label("ผู้พักอาศัย", "Resident"));
-        resident.addElement(text(orDash(member.getFullname()), 13, INK));
-        resident.addElement(text("ห้อง " + orDash(member.getRoomNumber()), 10.5f, INK));
-        resident.addElement(text("โทร. " + orDash(member.getmPhone()), 10.5f, INK));
+        resident.addElement(text(orDash(user.getFullname()), 13, INK));
+        resident.addElement(text("ห้อง " + orDash(user.getRoomNumber()), 10.5f, INK));
+        resident.addElement(text("โทร. " + orDash(user.getPhone()), 10.5f, INK));
         table.addCell(resident);
 
         PdfPCell contractor = cell();

@@ -2,7 +2,7 @@ package com.ttknp.maintenancesystembackendmodify.dto;
 
 import com.ttknp.maintenancesystembackendmodify.entities.Company;
 import com.ttknp.maintenancesystembackendmodify.entities.InvoiceDetail;
-import com.ttknp.maintenancesystembackendmodify.entities.Member;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.entities.Problem;
 import com.ttknp.maintenancesystembackendmodify.exception.ContentNotAllowed;
 import com.ttknp.maintenancesystembackendmodify.helpers.jdbc.ModelJdbcExecuteHelper;
@@ -28,16 +28,17 @@ public class InvoiceDetailDTO extends ModelJdbcExecuteHelper<InvoiceDetail> {
 
     @Override
     public <U> InvoiceDetail findOneIncludeRelation(U pk) {
-        return  jdbcSelectExecute.selectDynamicRelation(
-                InvoiceDetail.class,
-                Problem.class,
-                Company.class,
-                Member.class,
-                "pid",
-                "cid",
-                "mid",
-                "iv_id",
-                new InvoiceDtailJoinProblemAndCompanyAndMemberResultSetExtractor(),
+        String sql = "select * from invoices_detail b \n" +
+                "join problems b2 \n" +
+                "on b.pid = b2.pid \n" +
+                "join companies b3 \n" +
+                "on b.cid = b3.cid \n" +
+                "join users b4 \n" +
+                "on b.uid = b4.id \n" +
+                "where  b.iv_id = ?";
+        return jdbcSelectExecute.selectDynamicRelation(
+                sql,
+                new InvoiceDetailJoinProblemAndCompanyAndUserResultSetExtractor(),
                 pk
         );
     }
@@ -67,7 +68,7 @@ public class InvoiceDetailDTO extends ModelJdbcExecuteHelper<InvoiceDetail> {
         return 0;
     }
 
-    private static class InvoiceDtailJoinProblemAndCompanyAndMemberResultSetExtractor implements ResultSetExtractor<InvoiceDetail> {
+    private static class InvoiceDetailJoinProblemAndCompanyAndUserResultSetExtractor implements ResultSetExtractor<InvoiceDetail> {
         @Override
         public InvoiceDetail extractData(ResultSet rs) throws SQLException {
             InvoiceDetail invoiceDetail = new InvoiceDetail();
@@ -89,17 +90,15 @@ public class InvoiceDetailDTO extends ModelJdbcExecuteHelper<InvoiceDetail> {
                 problem.setPid(rs.getLong("pid"));
                 problem.setType(rs.getString("type"));
 
-                Member member = new Member();
-                member.setMid(rs.getLong("mid"));
-                member.setBirthday(rs.getDate("birthday"));
-                member.setFullname(rs.getString("fullname"));
-                member.setGender(rs.getString("gender"));
-                member.setmPhone(rs.getString("m_phone"));
-                member.setRoomNumber(rs.getString("room_number"));
+                User user = new User();
+                user.setId(rs.getLong("uid"));
+                user.setFullname(rs.getString("fullname"));
+                user.setPhone(rs.getString("phone"));
+                user.setRoomNumber(rs.getString("room_number"));
 
                 invoiceDetail.setCompany(company);
                 invoiceDetail.setProblem(problem);
-                invoiceDetail.setMember(member);
+                invoiceDetail.setUser(user);
             }
 
             return invoiceDetail;

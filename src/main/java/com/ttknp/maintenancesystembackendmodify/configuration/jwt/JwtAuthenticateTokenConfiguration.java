@@ -1,6 +1,6 @@
 package com.ttknp.maintenancesystembackendmodify.configuration.jwt;
 
-import com.ttknp.maintenancesystembackendmodify.entities.security.UserForRegister;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import io.jsonwebtoken.Claims;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,16 +15,16 @@ import java.util.function.Function;
 public class JwtAuthenticateTokenConfiguration extends AbstractAuthenticationToken {
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticateTokenConfiguration.class);
-    private final UserForRegister userForRegister;
+    private final User user;
     private final Object credentials;
     private final Claims claim;
     private final String token;
     private final String subject;
 
 
-    public JwtAuthenticateTokenConfiguration(UserForRegister userForRegister, Object credentials, Claims claims, String token) {
-        super(AuthorityUtils.createAuthorityList(userForRegister.getAuthorities())); // role
-        this.userForRegister = userForRegister;
+    public JwtAuthenticateTokenConfiguration(User user, Object credentials, Claims claims, String token) {
+        super(AuthorityUtils.createAuthorityList(user.getAuthorities())); // role
+        this.user = user;
         this.credentials = credentials; // can be null
         this.subject = null;
         this.claim = claims;
@@ -35,7 +35,7 @@ public class JwtAuthenticateTokenConfiguration extends AbstractAuthenticationTok
     public JwtAuthenticateTokenConfiguration(Claims claims, String token) {
         super(null);
         this.credentials = null;
-        this.userForRegister = null;
+        this.user = null;
         this.subject = null;
         this.claim = claims;
         this.token = token;
@@ -88,7 +88,7 @@ public class JwtAuthenticateTokenConfiguration extends AbstractAuthenticationTok
 
     @Override
     public Object getPrincipal() {
-        return this.userForRegister;
+        return this.user;
     }
 
 

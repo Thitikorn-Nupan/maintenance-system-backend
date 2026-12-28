@@ -1,6 +1,11 @@
 package com.ttknp.maintenancesystembackendmodify.configuration;
 
+import com.ttknp.maintenancesystembackendmodify.configuration.jwt.JwtAuthenticateTokenConfiguration;
+import com.ttknp.maintenancesystembackendmodify.dto.CompanyDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.InvoiceDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.UserDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.ProblemDTO;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,10 +13,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -23,6 +33,12 @@ class SecurityConfigurationTest {
 
     @MockitoBean
     private ProblemDTO problemDTO; // no database needed
+    @MockitoBean
+    private CompanyDTO companyDTO;
+    @MockitoBean
+    private UserDTO userDTO;
+    @MockitoBean
+    private InvoiceDTO invoiceDTO;
 
     @Test
     void maintenanceHistoryNeedsAnAdmin() throws Exception {
@@ -31,6 +47,34 @@ class SecurityConfigurationTest {
             mockMvc.perform(get(url).with(user("u").authorities(new SimpleGrantedAuthority("user")))).andExpect(status().isForbidden());
             mockMvc.perform(get(url).with(user("a").authorities(new SimpleGrantedAuthority("admin")))).andExpect(status().isOk());
         }
+    }
+
+    @Test
+    void userMayOnlyLookAtCompaniesAndOwnInvoices() throws Exception {
+        JwtAuthenticateTokenConfiguration resident = login(5L, "user");
+        mockMvc.perform(get("/api/company/selectAll").with(authentication(resident))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/invoice/selectAllMine").with(authentication(resident))).andExpect(status().isOk());
+        verify(invoiceDTO).findAllIncludeRelationByUserId(5L); // the id in the token, not one that was asked for
+
+        for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
+                get("/api/user/selectAll"),
+                get("/api/invoice/selectAllIncludeInvoicesDetailAndProblemAndCompanyAndMember"),
+                get("/api/invoiceDetail/pdf?ivId=1"),
+                get("/api/register/selectOne?id=1"),
+                delete("/api/company/deleteOne?cid=1"),
+                delete("/api/user/deleteOne?id=1"),
+                put("/api/register/updateOne").contentType("application/json").content("{}")}) {
+            mockMvc.perform(request.with(authentication(resident))).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get("/api/invoice/selectAllMine")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/company/selectAll")).andExpect(status().isUnauthorized());
+    }
+
+    private static JwtAuthenticateTokenConfiguration login(Long id, String authority) {
+        User user = new User();
+        user.setId(id);
+        user.setAuthorities(authority);
+        return new JwtAuthenticateTokenConfiguration(user, null, null, null);
     }
 
     // The browser asks first, without a token, whether it may send one

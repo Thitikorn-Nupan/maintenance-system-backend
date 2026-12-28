@@ -4,7 +4,7 @@ import com.lowagie.text.pdf.PdfReader;
 import com.ttknp.maintenancesystembackendmodify.entities.Company;
 import com.ttknp.maintenancesystembackendmodify.entities.Invoice;
 import com.ttknp.maintenancesystembackendmodify.entities.InvoiceDetail;
-import com.ttknp.maintenancesystembackendmodify.entities.Member;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.entities.Problem;
 import org.junit.jupiter.api.Test;
 
@@ -58,15 +58,15 @@ class InvoicePdfServiceTest {
         invoice.setDateCreate(null);
         invoice.getInvoiceDetail().setCost(null);
         invoice.getInvoiceDetail().setDateEnd(null);
-        invoice.getInvoiceDetail().getMember().setFullname(null);
+        invoice.getInvoiceDetail().getUser().setFullname(null);
         assertTrue(new InvoicePdfService().create(invoice).length > 0);
     }
 
     private static Invoice invoice(String description) {
-        Member member = new Member();
-        member.setFullname("ณัฐวุฒิ ตั้งใจดี");
-        member.setRoomNumber("7/16");
-        member.setmPhone("0600000002");
+        User user = new User();
+        user.setFullname("ณัฐวุฒิ ตั้งใจดี");
+        user.setRoomNumber("7/16");
+        user.setPhone("0600000002");
         Company company = new Company();
         company.setName("Buatong Service 24/7 hours");
         company.setAddress("101/101 Siriphong Road Samranrat Bangkok 10200");
@@ -78,7 +78,7 @@ class InvoicePdfServiceTest {
         detail.setDescription(description);
         detail.setDateStart(Date.valueOf("2024-10-10"));
         detail.setDateEnd(Date.valueOf("2024-10-12"));
-        detail.setMember(member);
+        detail.setUser(user);
         detail.setCompany(company);
         detail.setProblem(problem);
         Invoice invoice = new Invoice();

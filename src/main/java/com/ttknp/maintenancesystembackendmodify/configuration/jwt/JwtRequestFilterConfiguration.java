@@ -3,7 +3,7 @@ package com.ttknp.maintenancesystembackendmodify.configuration.jwt;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ttknp.maintenancesystembackendmodify.entities.security.UserForRegister;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.services.jwt.JwtService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -72,18 +72,18 @@ public class JwtRequestFilterConfiguration extends OncePerRequestFilter {
                     String authorities = (String) user.get("authorities");
                     String email = (String) user.get("email");
 
-                    UserForRegister userForRegister = new UserForRegister();
-                    userForRegister.setId(Long.valueOf(uid));
-                    userForRegister.setFullname(username);
-                    userForRegister.setAuthorities(authorities);
-                    userForRegister.setEmail(email);
+                    User account = new User();
+                    account.setId(Long.valueOf(uid));
+                    account.setFullname(username);
+                    account.setAuthorities(authorities);
+                    account.setEmail(email);
 
 
                     // *** JwtAuthenticateToken very useful with abs clas
                     // abs class work will be a data after SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticateToken(loginModel,null,claims,token));
                     // JwtAuthenticateToken authentication = new JwtAuthenticateToken(loginModel,null,claims,token);
                     // can reduce
-                    SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticateTokenConfiguration(userForRegister,null,claims,token));
+                    SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticateTokenConfiguration(account,null,claims,token));
 
                 } catch (Exception e) {
                     handlerExceptionResolver.resolveException(request, response, null, e);

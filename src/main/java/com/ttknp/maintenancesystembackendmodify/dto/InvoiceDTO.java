@@ -3,10 +3,9 @@ package com.ttknp.maintenancesystembackendmodify.dto;
 import com.ttknp.maintenancesystembackendmodify.entities.*;
 import com.ttknp.maintenancesystembackendmodify.exception.ContentNotAllowed;
 import com.ttknp.maintenancesystembackendmodify.helpers.jdbc.ModelJdbcExecuteHelper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -16,29 +15,54 @@ import java.util.List;
 public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
 
 
-    private static final Logger log = LoggerFactory.getLogger(InvoiceDTO.class);
+    private final CompanyDTO companyDTO;
+
+    public InvoiceDTO(CompanyDTO companyDTO) {
+        this.companyDTO = companyDTO;
+    }
 
     @Override
     public List<Invoice> findAll() {
         return jdbcSelectExecute.selectAll(Invoice.class);
     }
 
+    /** Newest first */
     public List<Invoice> findAllIncludeRelation() {
         String sql = "select * from invoices_detail b \n" +
                 "join problems b2 \n" +
                 "on b.pid = b2.pid \n" +
                 "join companies b3 \n" +
                 "on b.cid = b3.cid \n" +
-                "join members b4 \n" +
-                "on b.mid = b4.mid \n" +
+                "join users b4 \n" +
+                "on b.uid = b4.id \n" +
                 "join invoices b5\n" +
-                "on b.iv_id = b5.iv_id \n";
+                "on b.iv_id = b5.iv_id \n" +
+                "order by b5.date_create desc, b5.i_id desc";
         return jdbcSelectExecute.selectDynamicRelation(
                 sql,
                 new InvoicesJoinInvoicesDetailAndProblemAndMemberAndCompanyResultSetExtractor()
         );
     }
 
+    /** Invoices of one user, newest first */
+    public List<Invoice> findAllIncludeRelationByUserId(Long userId) {
+        String sql = "select * from invoices_detail b \n" +
+                "join problems b2 \n" +
+                "on b.pid = b2.pid \n" +
+                "join companies b3 \n" +
+                "on b.cid = b3.cid \n" +
+                "join users b4 \n" +
+                "on b.uid = b4.id \n" +
+                "join invoices b5\n" +
+                "on b.iv_id = b5.iv_id \n" +
+                "where  b.uid = ? \n" +
+                "order by b5.date_create desc, b5.i_id desc";
+        return jdbcSelectExecute.selectDynamicRelation(
+                sql,
+                new InvoicesJoinInvoicesDetailAndProblemAndMemberAndCompanyResultSetExtractor(),
+                userId
+        );
+    }
 
     @Override
     public <U> List<U> findAllOnlyColumn(String columnName) {
@@ -52,8 +76,8 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
                 "on b.pid = b2.pid \n" +
                 "join companies b3 \n" +
                 "on b.cid = b3.cid \n" +
-                "join members b4 \n" +
-                "on b.mid = b4.mid \n" +
+                "join users b4 \n" +
+                "on b.uid = b4.id \n" +
                 "join invoices b5\n" +
                 "on b.iv_id = b5.iv_id \n" +
                 "where  b5.i_id = ?";
@@ -71,8 +95,8 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
                 "on b.pid = b2.pid \n" +
                 "join companies b3 \n" +
                 "on b.cid = b3.cid \n" +
-                "join members b4 \n" +
-                "on b.mid = b4.mid \n" +
+                "join users b4 \n" +
+                "on b.uid = b4.id \n" +
                 "join invoices b5\n" +
                 "on b.iv_id = b5.iv_id \n" +
                 "where  b.iv_id = ?";
@@ -89,23 +113,34 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
     }
 
 
+    /** Bills a resident for work done by a company. The invoice and its detail are saved together, or not at all */
     @Override
+    @Transactional
     public Integer saveModel(Invoice model) {
+        InvoiceDetail detail = model.getInvoiceDetail();
+        if (detail == null || detail.getUid() == null || detail.getCid() == null || detail.getPid() == null) {
+            throw notAllowed("Choose a resident, a type of work and a company");
+        }
+        if (detail.getCost() == null || detail.getCost() <= 0) {
+            throw notAllowed("The cost must be greater than 0");
+        }
+        if (detail.getDateStart() == null || detail.getDateEnd() == null || detail.getDateEnd().before(detail.getDateStart())) {
+            throw notAllowed("Choose a start date and an end date that is not before it");
+        }
+        if (!companyDTO.doesWork(detail.getCid(), detail.getPid())) {
+            throw notAllowed("This company does not do this type of work");
+        }
         try {
-
-            int rowsAffected = jdbcUpdateExecute.insertOne(InvoiceDetail.class, model.getInvoiceDetail());
-            if (rowsAffected > 0) {
-                Integer lastIv_id = jdbcSelectExecute.selectMax(InvoiceDetail.class, "iv_id");
-                log.debug("last Iv_id = {} ", lastIv_id);
-                model.setIvId(Long.valueOf(lastIv_id));
-                rowsAffected = jdbcUpdateExecute.insertOne(Invoice.class, model);
-                log.debug("rowsAffected (created invoice) = {} ", rowsAffected);
-            }
-            return rowsAffected;
+            jdbcUpdateExecute.insertOne(InvoiceDetail.class, detail);
+            model.setIvId(jdbcSelectExecute.selectLastInsertId());
+            return jdbcUpdateExecute.insertOne(Invoice.class, model);
         } catch (Exception exception) {
             throw new ContentNotAllowed(exception);
         }
+    }
 
+    private static ContentNotAllowed notAllowed(String message) {
+        return new ContentNotAllowed(new RuntimeException(message));
     }
 
     @Override
@@ -143,13 +178,11 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
                 invoiceDetail.setDescription(rs.getString("description"));
                 invoiceDetail.setDateEnd(rs.getDate("date_end"));
 
-                Member member = new Member();
-                member.setMid(rs.getLong("mid"));
-                member.setBirthday(rs.getDate("birthday"));
-                member.setFullname(rs.getString("fullname"));
-                member.setGender(rs.getString("gender"));
-                member.setmPhone(rs.getString("m_phone"));
-                member.setRoomNumber(rs.getString("room_number"));
+                User user = new User();
+                user.setId(rs.getLong("uid"));
+                user.setFullname(rs.getString("fullname"));
+                user.setPhone(rs.getString("phone"));
+                user.setRoomNumber(rs.getString("room_number"));
 
                 Problem problem = new Problem();
                 problem.setPid(rs.getLong("pid"));
@@ -164,7 +197,7 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
 
                 invoiceDetail.setProblem(problem);
                 invoiceDetail.setCompany(company);
-                invoiceDetail.setMember(member);
+                invoiceDetail.setUser(user);
 
                 invoice.setInvoiceDetail(invoiceDetail);
 
@@ -190,13 +223,11 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
                 invoiceDetail.setDescription(rs.getString("description"));
                 invoiceDetail.setDateEnd(rs.getDate("date_end"));
 
-                Member member = new Member();
-                member.setMid(rs.getLong("mid"));
-                member.setBirthday(rs.getDate("birthday"));
-                member.setFullname(rs.getString("fullname"));
-                member.setGender(rs.getString("gender"));
-                member.setmPhone(rs.getString("m_phone"));
-                member.setRoomNumber(rs.getString("room_number"));
+                User user = new User();
+                user.setId(rs.getLong("uid"));
+                user.setFullname(rs.getString("fullname"));
+                user.setPhone(rs.getString("phone"));
+                user.setRoomNumber(rs.getString("room_number"));
 
                 Problem problem = new Problem();
                 problem.setPid(rs.getLong("pid"));
@@ -211,7 +242,7 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
 
                 invoiceDetail.setProblem(problem);
                 invoiceDetail.setCompany(company);
-                invoiceDetail.setMember(member);
+                invoiceDetail.setUser(user);
 
                 invoice.setInvoiceDetail(invoiceDetail);
 

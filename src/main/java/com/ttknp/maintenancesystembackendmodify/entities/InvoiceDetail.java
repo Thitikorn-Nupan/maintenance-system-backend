@@ -21,8 +21,8 @@ public class InvoiceDetail {
     private Date dateEnd;
 
     @IgnoreGenerateSQL
-    private Member member;
-    private Long mid;
+    private User user;
+    private Long uid;
     @IgnoreGenerateSQL
     private Company company;
     private Long cid;
@@ -82,12 +82,12 @@ public class InvoiceDetail {
         this.company = company;
     }
 
-    public Member getMember() {
-        return member;
+    public User getUser() {
+        return user;
     }
 
-    public void setMember(Member member) {
-        this.member = member;
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public Problem getProblem() {
@@ -98,12 +98,12 @@ public class InvoiceDetail {
         this.problem = problem;
     }
 
-    public Long getMid() {
-        return mid;
+    public Long getUid() {
+        return uid;
     }
 
-    public void setMid(Long mid) {
-        this.mid = mid;
+    public void setUid(Long uid) {
+        this.uid = uid;
     }
 
     public Long getCid() {

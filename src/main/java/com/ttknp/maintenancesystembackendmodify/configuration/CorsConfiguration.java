@@ -27,7 +27,7 @@ public class CorsConfiguration {
                         .allowedMethods("GET", "PUT")
                         .exposedHeaders("Content-Disposition"); // the ui reads the pdf file name from it
 
-                registry.addMapping("/api/member/**")
+                registry.addMapping("/api/user/**")
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
                         .allowedMethods("GET","POST" ,"PUT","DELETE");
 

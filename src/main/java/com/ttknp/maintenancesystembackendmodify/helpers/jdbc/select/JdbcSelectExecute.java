@@ -81,6 +81,11 @@ public class JdbcSelectExecute {
     }
 
 
+    /** The id of the row this connection inserted last, so it only works inside a transaction */
+    public Long selectLastInsertId() {
+        return executeQueryForObject("select last_insert_id()", Long.class);
+    }
+
     // ------------ Select Count ------------
     public <T>  Integer selectMax( Class<T> aBeanClass , String uniqColumnName) {
         StringBuilder sql = sqlStatementService.getSelectMaxColumnFrom(aBeanClass, uniqColumnName);

@@ -2,10 +2,12 @@ package com.ttknp.maintenancesystembackendmodify.controllers;
 
 import com.ttknp.maintenancesystembackendmodify.dto.InvoiceDTO;
 import com.ttknp.maintenancesystembackendmodify.entities.Invoice;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.helpers.custom_annotations.CommonRestAPI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,6 +33,12 @@ public class InvoiceController {
     @GetMapping(value = "/selectAllIncludeInvoicesDetailAndProblemAndCompanyAndMember")
     protected ResponseEntity<List<Invoice>> selectAllIncludeInvoicesDetailAndProblemAndCompanyAndMember() {
         return ResponseEntity.ok(invoiceDTO.findAllIncludeRelation());
+    }
+
+    /** Invoices of the resident who is logged in. The account comes from the token, so nobody can ask for those of someone else */
+    @GetMapping(value = "/selectAllMine")
+    protected ResponseEntity<List<Invoice>> selectAllMine(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(invoiceDTO.findAllIncludeRelationByUserId(user.getId()));
     }
 
     @GetMapping(value = "/selectOneIncludeInvoicesDetailAndProblemAndCompanyAndMember",params = "iId") // For table after choose dropdown

@@ -16,6 +16,9 @@ public class Company {
     private String cPhone;
     @IgnoreGenerateSQL
     private List<InvoiceDetail> invoicesDetail;
+    /** The types of work this company does */
+    @IgnoreGenerateSQL
+    private List<Problem> problems;
 
     public Company() {
     }
@@ -50,6 +53,14 @@ public class Company {
 
     public void setcPhone(String cPhone) {
         this.cPhone = cPhone;
+    }
+
+    public List<Problem> getProblems() {
+        return problems;
+    }
+
+    public void setProblems(List<Problem> problems) {
+        this.problems = problems;
     }
 
     public List<InvoiceDetail> getInvoicesDetail() {

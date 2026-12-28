@@ -43,35 +43,14 @@ public class SecurityConfiguration {
                                         // permitAll() it won't authenticates
                                         .requestMatchers(HttpMethod.POST, "/api/register/login").permitAll() // ** login and get jwt
                                         .requestMatchers(HttpMethod.POST, "/api/register/signIn").permitAll() // **
-                                        .requestMatchers( "/api/problem/**").hasAuthority("admin") // ** the ui is admin only
 
                                         // ** Use Authority instead Rule becasue i don't need prefix as ROLE_
-                                        .requestMatchers(HttpMethod.GET, "/api/register/selectOne").hasAnyAuthority("user","admin") // **
-
-                                        // **
-                                        .requestMatchers( "/api/invoice/**").hasAuthority("admin")
-                                        .requestMatchers( "/api/invoiceDetail/**").hasAuthority("admin")
-
-                                        // **
+                                        // ** a user may only look at the companies and at their own invoices
                                         .requestMatchers( HttpMethod.GET,"/api/company/selectAll").hasAnyAuthority("user","admin")
-                                        .requestMatchers( HttpMethod.GET,"/api/company/selectOne").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.GET,"/api/company/selectAllOnlyCid").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.POST,"/api/company/insertOne").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.PUT,"/api/company/updateOne").hasAuthority("admin")
+                                        .requestMatchers( HttpMethod.GET,"/api/invoice/selectAllMine").hasAuthority("user")
 
-
-                                        // **
-                                        .requestMatchers( HttpMethod.GET,"/api/member/selectAll").hasAnyAuthority("user","admin")
-                                        .requestMatchers( HttpMethod.GET,"/api/member/selectOne").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.GET,"/api/member/selectAllOnlyMid").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.GET,"/api/member/selectOneIncludeInvoicesDetailAndProblem").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.POST,"/api/member/insertOne").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.PUT,"/api/member/updateOne").hasAuthority("admin")
-                                        .requestMatchers( HttpMethod.PUT,"/api/member/updateOne").hasAuthority("admin")
-
-                                        // **
-                                        .anyRequest()
-                                        .authenticated()
+                                        // ** everything else is for the admin, also any api added later
+                                        .anyRequest().hasAuthority("admin")
                         // *** we can pass user , password on header
                         // Basic <Base64 encoded username:password> (value) in Authorization key
                         // encode to base64 by www.base64encode.org

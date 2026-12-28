@@ -1,6 +1,6 @@
 package com.ttknp.maintenancesystembackendmodify.services.jwt;
 
-import com.ttknp.maintenancesystembackendmodify.entities.security.UserForRegister;
+import com.ttknp.maintenancesystembackendmodify.entities.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -26,7 +26,7 @@ public class JwtService {
     }
 
     // for generate token
-    public <T extends UserForRegister> JwtBuilder generateToken(String id, T object) {
+    public <T extends User> JwtBuilder generateToken(String id, T object) {
         Map<String, Object> claims = new HashMap<>(); // for payload
         Map<String,Object> user = new HashMap<>();
 
