@@ -43,6 +43,8 @@ public class SecurityConfiguration {
                                         // permitAll() it won't authenticates
                                         .requestMatchers(HttpMethod.POST, "/api/register/login").permitAll() // ** login and get jwt
                                         .requestMatchers(HttpMethod.POST, "/api/register/signIn").permitAll() // **
+                                        .requestMatchers(HttpMethod.POST, "/api/account/email/confirm").permitAll() // ** the link in the email is the proof
+                                        .requestMatchers("/api/account/**").hasAnyAuthority("user","admin") // ** everybody's own account
 
                                         // ** Use Authority instead Rule becasue i don't need prefix as ROLE_
                                         // ** a user may only look at the companies and at their own invoices

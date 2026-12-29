@@ -5,7 +5,6 @@ import com.ttknp.maintenancesystembackendmodify.entities.Invoice;
 import com.ttknp.maintenancesystembackendmodify.entities.InvoiceDetail;
 import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.entities.security.JwtResponse;
-import com.ttknp.maintenancesystembackendmodify.entities.security.UserUpdateForRegister;
 import com.ttknp.maintenancesystembackendmodify.exception.ContentNotAllowed;
 import com.ttknp.maintenancesystembackendmodify.helpers.jdbc.ModelJdbcExecuteHelper;
 import com.ttknp.maintenancesystembackendmodify.services.jwt.JwtService;
@@ -31,8 +30,7 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
 
     public JwtResponse login(User user) {
         User found = findOneByEmail(user.getEmail());
-        // Somebody without a password has no login yet
-        if (user.getPassword() == null || found.getPassword() == null || !passwordEncoder.matches(user.getPassword(), found.getPassword())) {
+        if (!hasPassword(found, user.getPassword())) {
             throw notAllowed("Password didn't match");
         }
         String token = jwtService.generateToken(null, found).compact();
@@ -56,17 +54,6 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
             throw notAllowed("Email already exist");
         }
         return saveModel(user);
-    }
-
-    /** Changes the own name and password, which takes the old password */
-    public Integer editOwnAccount(UserUpdateForRegister model) {
-        User user = findOneByEmail(model.getEmail());
-        if (!passwordEncoder.matches(model.getOldPassword(), user.getPassword())) {
-            throw notAllowed("Password didn't match");
-        }
-        user.setFullname(model.getFullname());
-        user.setPassword(passwordEncoder.encode(model.getPassword()));
-        return update(user);
     }
 
     /** Newest first */
@@ -143,7 +130,14 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
         return jdbcSelectExecute.selectOne(User.class, "email", email);
     }
 
-    private Integer update(User user) {
+    /** Somebody without a password has no login yet */
+    public boolean hasPassword(User user, String password) {
+        return password != null && user.getPassword() != null && passwordEncoder.matches(password, user.getPassword());
+    }
+
+    /** Saves every field as it is. The password has to be encoded already */
+    public Integer update(User user) {
+        cleanUp(user);
         try {
             return jdbcUpdateExecute.updateOne(User.class, user, "id");
         } catch (Exception exception) {
@@ -151,7 +145,7 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
         }
     }
 
-    private String encodeNew(String password) {
+    public String encodeNew(String password) {
         if (password.length() < 8) {
             throw notAllowed("The password needs at least 8 characters");
         }

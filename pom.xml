@@ -77,6 +77,17 @@
             <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- for the emails that confirm a new address -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- reads the ENC(...) values in application.properties -->
+        <dependency>
+            <groupId>com.github.ulisesbocchio</groupId>
+            <artifactId>jasypt-spring-boot-starter</artifactId>
+            <version>4.0.4</version>
+        </dependency>
         <!-- for invoice pdf -->
         <dependency>
             <groupId>com.github.librepdf</groupId>

@@ -31,6 +31,10 @@ public class CorsConfiguration {
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
                         .allowedMethods("GET","POST" ,"PUT","DELETE");
 
+                registry.addMapping("/api/account/**")
+                        .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
+                        .allowedMethods("GET","POST","PUT","DELETE");
+
                 registry.addMapping("/api/register/**")
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
                         .allowedMethods("POST","PUT","GET");

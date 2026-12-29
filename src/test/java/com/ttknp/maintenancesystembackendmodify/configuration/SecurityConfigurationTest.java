@@ -1,6 +1,7 @@
 package com.ttknp.maintenancesystembackendmodify.configuration;
 
 import com.ttknp.maintenancesystembackendmodify.configuration.jwt.JwtAuthenticateTokenConfiguration;
+import com.ttknp.maintenancesystembackendmodify.dto.AccountDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.CompanyDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.InvoiceDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.UserDTO;
@@ -15,6 +16,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -37,6 +42,8 @@ class SecurityConfigurationTest {
     private CompanyDTO companyDTO;
     @MockitoBean
     private UserDTO userDTO;
+    @MockitoBean
+    private AccountDTO accountDTO;
     @MockitoBean
     private InvoiceDTO invoiceDTO;
 
@@ -63,11 +70,26 @@ class SecurityConfigurationTest {
                 get("/api/register/selectOne?id=1"),
                 delete("/api/company/deleteOne?cid=1"),
                 delete("/api/user/deleteOne?id=1"),
-                put("/api/register/updateOne").contentType("application/json").content("{}")}) {
+                put("/api/user/updateOne").contentType("application/json").content("{}")}) {
             mockMvc.perform(request.with(authentication(resident))).andExpect(status().isForbidden());
         }
         mockMvc.perform(get("/api/invoice/selectAllMine")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/company/selectAll")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void everybodyChangesOnlyTheirOwnAccount() throws Exception {
+        mockMvc.perform(get("/api/account")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/account/details").contentType("application/json").content("{\"id\":1,\"fullname\":\"x\"}")
+                .with(authentication(login(5L, "user")))).andExpect(status().isOk());
+        verify(accountDTO).editDetails(eq(5L), any()); // the id in the token, not the one that was sent
+    }
+
+    @Test
+    void confirmingAnEmailTakesNoLogin() throws Exception {
+        when(accountDTO.confirmEmailChange("t")).thenReturn("new@example.com");
+        mockMvc.perform(post("/api/account/email/confirm").contentType("application/json").content("{\"token\":\"t\"}")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/account/email").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
     }
 
     private static JwtAuthenticateTokenConfiguration login(Long id, String authority) {

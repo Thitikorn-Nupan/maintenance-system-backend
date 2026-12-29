@@ -162,3 +162,22 @@ INSERT INTO `invoices_detail` (`iv_id`, `cost`, `description`, `date_start`, `da
 (31, 7500, 'ประตู 1 บาน\nเก้าอี้ 19 ตัว\nค่าแรง 500 ต่อคน', '2025-06-04', '2025-06-25', 13, 11, 5),
 (32, 9501, 'สีทาบ้าน TOA 1990 กระปุก\nอุปกรณ์ ทาสีบ้าน 1900 ชิ้น \nค่าแรงช่าง 300 บาทต่อคน', '2025-07-11', '2025-07-28', 9, 7, 2),
 (33, 691, 'ปูกระเบื้อง 10 แผ่น\nค่าแรงช่าง 350', '2025-07-27', '2025-07-28', 3, 13, 3);
+
+CREATE TABLE IF NOT EXISTS `users_photos` (
+  `uid` int NOT NULL,
+  `photo` mediumblob NOT NULL,
+  PRIMARY KEY (`uid`),
+  CONSTRAINT `users_photos_ibfk_1` FOREIGN KEY (`uid`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- The last email change of a user: waiting until they open the link that was sent there, or done since confirmed_at
+CREATE TABLE IF NOT EXISTS `email_changes` (
+  `uid` int NOT NULL,
+  `email` varchar(200) NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `sent_at` datetime NOT NULL,
+  `confirmed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`uid`),
+  UNIQUE KEY `token_hash` (`token_hash`),
+  CONSTRAINT `email_changes_ibfk_1` FOREIGN KEY (`uid`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
