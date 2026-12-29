@@ -5,6 +5,7 @@ import com.lowagie.text.pdf.PdfChunk;
 
 import java.text.BreakIterator;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.chrono.ThaiBuddhistDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
@@ -27,6 +28,20 @@ public final class ThaiText {
         }
         LocalDate localDate = new java.sql.Date(date.getTime()).toLocalDate(); // works for java.util.Date and java.sql.Date
         return DateTimeFormatter.ofPattern("d MMMM", THAI).format(localDate) + " " + ThaiBuddhistDate.from(localDate).get(java.time.temporal.ChronoField.YEAR);
+    }
+
+    /** 27 ก.ค. 2568, or - when there is no date */
+    public static String shortDate(Date date) {
+        if (date == null) {
+            return "-";
+        }
+        LocalDate localDate = new java.sql.Date(date.getTime()).toLocalDate();
+        return DateTimeFormatter.ofPattern("d MMM", THAI).format(localDate) + " " + ThaiBuddhistDate.from(localDate).get(java.time.temporal.ChronoField.YEAR);
+    }
+
+    /** กรกฎาคม 2568 */
+    public static String month(YearMonth month) {
+        return DateTimeFormatter.ofPattern("MMMM", THAI).format(month) + " " + ThaiBuddhistDate.from(month.atDay(1)).get(java.time.temporal.ChronoField.YEAR);
     }
 
     /** 12900 -> หนึ่งหมื่นสองพันเก้าร้อยบาทถ้วน */

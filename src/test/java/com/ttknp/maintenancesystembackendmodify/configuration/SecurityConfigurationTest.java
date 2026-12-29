@@ -4,6 +4,7 @@ import com.ttknp.maintenancesystembackendmodify.configuration.jwt.JwtAuthenticat
 import com.ttknp.maintenancesystembackendmodify.dto.AccountDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.CompanyDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.InvoiceDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.RoomDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.UserDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.ProblemDTO;
 import com.ttknp.maintenancesystembackendmodify.entities.User;
@@ -45,6 +46,8 @@ class SecurityConfigurationTest {
     @MockitoBean
     private AccountDTO accountDTO;
     @MockitoBean
+    private RoomDTO roomDTO;
+    @MockitoBean
     private InvoiceDTO invoiceDTO;
 
     @Test
@@ -65,6 +68,10 @@ class SecurityConfigurationTest {
 
         for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
                 get("/api/user/selectAll"),
+                get("/api/room/selectAll"),
+                post("/api/room/insertOne").contentType("application/json").content("{}"),
+                put("/api/room/updateOne").contentType("application/json").content("{}"),
+                delete("/api/room/deleteOne?rid=1"),
                 get("/api/invoice/selectAllIncludeInvoicesDetailAndProblemAndCompanyAndMember"),
                 get("/api/invoiceDetail/pdf?ivId=1"),
                 get("/api/register/selectOne?id=1"),
@@ -75,6 +82,7 @@ class SecurityConfigurationTest {
         }
         mockMvc.perform(get("/api/invoice/selectAllMine")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/company/selectAll")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/room/selectAll")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -102,11 +110,13 @@ class SecurityConfigurationTest {
     // The browser asks first, without a token, whether it may send one
     @Test
     void browserMaySendTheToken() throws Exception {
-        mockMvc.perform(options("/api/problem/selectAll")
-                        .header("Origin", "http://localhost:4200")
-                        .header("Access-Control-Request-Method", "GET")
-                        .header("Access-Control-Request-Headers", "authorization"))
-                .andExpect(status().isOk());
+        for (String[] request : new String[][]{{"/api/problem/selectAll", "GET"}, {"/api/room/insertOne", "POST"}, {"/api/room/updateOne", "PUT"}, {"/api/room/deleteOne", "DELETE"}}) {
+            mockMvc.perform(options(request[0])
+                            .header("Origin", "http://localhost:4200")
+                            .header("Access-Control-Request-Method", request[1])
+                            .header("Access-Control-Request-Headers", "authorization"))
+                    .andExpect(status().isOk());
+        }
     }
 
 }

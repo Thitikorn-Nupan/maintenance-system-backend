@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,6 +43,24 @@ public class InvoiceDTO extends ModelJdbcExecuteHelper<Invoice> {
                 sql,
                 new InvoicesJoinInvoicesDetailAndProblemAndMemberAndCompanyResultSetExtractor()
         );
+    }
+
+    /** What was billed from the first to the last day, both included. Each of the three may be null, and then counts everything */
+    public IncomeReport findIncome(LocalDate from, LocalDate to, Long pid) {
+        if (from != null && to != null && to.isBefore(from)) {
+            throw notAllowed("The end date is before the start date");
+        }
+        List<Problem> types = pid == null ? List.of() : jdbcSelectExecute.selectAllWhere(Problem.class, "pid", pid);
+        if (pid != null && types.isEmpty()) {
+            throw notAllowed("This type of work does not exist");
+        }
+        List<Invoice> invoices = findAllIncludeRelation().stream().filter(invoice -> {
+            LocalDate day = IncomeReport.dayOf(invoice);
+            return (from == null || day != null && !day.isBefore(from))
+                    && (to == null || day != null && !day.isAfter(to))
+                    && (pid == null || pid.equals(invoice.getInvoiceDetail().getProblem().getPid()));
+        }).toList();
+        return new IncomeReport(from, to, pid == null ? null : types.get(0).getType(), invoices);
     }
 
     /** Invoices of one user, newest first */

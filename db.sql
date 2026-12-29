@@ -63,6 +63,23 @@ INSERT INTO `companies_problems` (`cid`, `pid`) VALUES
 (9, 2),
 (13, 5);
 
+CREATE TABLE IF NOT EXISTS `rooms` (
+    `rid` int NOT NULL AUTO_INCREMENT,
+    `room_number` varchar(10) NOT NULL,
+    PRIMARY KEY (`rid`),
+    UNIQUE KEY `room_number` (`room_number`)
+    ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO `rooms` (`rid`, `room_number`) VALUES
+(1, '6/13'),
+(2, '7/16'),
+(3, '6/09'),
+(4, '1/09'),
+(5, '10/2'),
+(6, '03/7'),
+(7, '10/9'),
+(8, '12/3');
+
 -- Everybody: admins, residents with a login, and residents without one (no email and password)
 CREATE TABLE IF NOT EXISTS `users` (
     `id` int NOT NULL AUTO_INCREMENT,
@@ -73,10 +90,12 @@ CREATE TABLE IF NOT EXISTS `users` (
     `gender` enum('male','female') DEFAULT NULL,
     `birthday` date DEFAULT NULL,
     `phone` varchar(10) DEFAULT NULL,
-    `room_number` varchar(4) DEFAULT NULL,
+    `room_number` varchar(10) DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `email` (`email`),
-    UNIQUE KEY `phone` (`phone`)
+    UNIQUE KEY `phone` (`phone`),
+    KEY `room_number` (`room_number`),
+    CONSTRAINT `users_ibfk_1` FOREIGN KEY (`room_number`) REFERENCES `rooms` (`room_number`) ON UPDATE CASCADE
     ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 INSERT INTO `users` (`id`, `fullname`, `email`, `password`, `authorities`, `gender`, `birthday`, `phone`, `room_number`) VALUES

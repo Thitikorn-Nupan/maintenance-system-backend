@@ -22,10 +22,12 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
 
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RoomDTO roomDTO;
 
-    public UserDTO(@Qualifier("bcryptEncoder") PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public UserDTO(@Qualifier("bcryptEncoder") PasswordEncoder passwordEncoder, JwtService jwtService, RoomDTO roomDTO) {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.roomDTO = roomDTO;
     }
 
     public JwtResponse login(User user) {
@@ -82,6 +84,7 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
     @Override
     public Integer saveModel(User model) {
         cleanUp(model);
+        roomDTO.checkRoomOf(model);
         if (model.getPassword() != null) {
             model.setPassword(encodeNew(model.getPassword()));
         }
@@ -92,17 +95,18 @@ public class UserDTO extends ModelJdbcExecuteHelper<User> {
         }
     }
 
-    /** Without a password the current one stays */
+    /** Without a password the current one stays. An administrator is only changed by themselves, through AccountDTO */
     @Override
     public Integer editModelByPk(User model) {
         if (jdbcSelectExecute.selectCount(User.class, "id", model.getId()) == 0) {
             return 0;
         }
         User current = findOneByPk(model.getId());
-        cleanUp(model);
-        if (isAdmin(current) && model.getEmail() == null) {
-            throw notAllowed("An administrator needs an email to log in");
+        if (isAdmin(current)) {
+            throw notAllowed("An administrator can not be changed here. They change their own details in the account settings");
         }
+        cleanUp(model);
+        roomDTO.checkRoomOf(model);
         model.setPassword(model.getPassword() == null ? current.getPassword() : encodeNew(model.getPassword()));
         return update(model);
     }

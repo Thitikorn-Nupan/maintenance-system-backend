@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### The database with personal data ###
+/dbv2.sql

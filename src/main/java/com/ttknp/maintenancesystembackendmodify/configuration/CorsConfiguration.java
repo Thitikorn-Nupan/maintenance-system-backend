@@ -16,7 +16,8 @@ public class CorsConfiguration {
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/invoice/**")
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com") // work instead @CrossOrigin(origins = "http://localhost:4200")
-                        .allowedMethods("GET", "POST", "DELETE");
+                        .allowedMethods("GET", "POST", "DELETE")
+                        .exposedHeaders("Content-Disposition"); // the ui reads the name of the income report from it
 
                 registry.addMapping("/api/company/**")
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
@@ -28,6 +29,10 @@ public class CorsConfiguration {
                         .exposedHeaders("Content-Disposition"); // the ui reads the pdf file name from it
 
                 registry.addMapping("/api/user/**")
+                        .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
+                        .allowedMethods("GET","POST" ,"PUT","DELETE");
+
+                registry.addMapping("/api/room/**")
                         .allowedOrigins("http://localhost:4200","http://thitikorn-nupan.com","http://www.thitikorn-nupan.com")
                         .allowedMethods("GET","POST" ,"PUT","DELETE");
 
