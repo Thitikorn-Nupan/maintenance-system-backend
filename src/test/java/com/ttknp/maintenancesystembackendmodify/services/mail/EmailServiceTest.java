@@ -9,16 +9,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EmailServiceTest {
 
-    private static final Map<String, String> VALUES = Map.of("name", "<b>Somsri</b>", "email", "new@example.com", "link", "http://localhost/confirm-email?token=t");
+    private static final Map<String, String> VALUES = Map.of("name", "<b>Somsri</b>", "email", "new@example.com", "link", "http://localhost/confirm-email?token=t", "code", "012345");
 
     @Test
     void fillsBothVersionsOfTheEmail() throws Exception {
-        String html = EmailService.fill("confirm-email.html", VALUES, true);
-        String text = EmailService.fill("confirm-email.txt", VALUES, false);
-        assertFalse(html.contains("{{") || text.contains("{{"));
-        assertTrue(html.contains("href=\"http://localhost/confirm-email?token=t\""));
-        assertTrue(text.contains("http://localhost/confirm-email?token=t"));
-        assertTrue(html.contains("&lt;b&gt;Somsri"), "a name is text, never part of the page");
+        for (String template : new String[]{"confirm-email", "invitation", "sign-up", "code"}) {
+            String html = EmailService.fill(template + ".html", VALUES, true);
+            String text = EmailService.fill(template + ".txt", VALUES, false);
+            assertFalse(html.contains("{{") || text.contains("{{"));
+            String found = template.equals("code") ? "012345" : "http://localhost/confirm-email?token=t";
+            assertTrue(html.contains(found) && text.contains(found));
+            assertTrue(html.contains("&lt;b&gt;Somsri"), "a name is text, never part of the page");
+        }
     }
 
     @Test

@@ -2,9 +2,13 @@ package com.ttknp.maintenancesystembackendmodify.helpers.jdbc.update;
 
 import com.ttknp.maintenancesystembackendmodify.helpers.generate_sql.SQLStatementService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.ArgumentPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +34,20 @@ public class JdbcUpdateExecute {
         List<Object> objectsValues = new ArrayList<>();
         StringBuilder sql = sqlStatementService.getInsertIntoAndMapValuesToList(aBeanClass, aBeanObject,objectsValues);
         return executeUpdate(sql.toString(),objectsValues.toArray());
+    }
+
+
+    /** For a table that numbers its rows itself. Returns the number of the new row */
+    public <T> Long insertOneForId(Class<T> aBeanClass, T aBeanObject) throws IllegalAccessException {
+        List<Object> objectsValues = new ArrayList<>();
+        String sql = sqlStatementService.getInsertIntoAndMapValuesToList(aBeanClass, aBeanObject, objectsValues).toString();
+        GeneratedKeyHolder key = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            new ArgumentPreparedStatementSetter(objectsValues.toArray()).setValues(statement);
+            return statement;
+        }, key);
+        return key.getKey().longValue();
     }
 
 

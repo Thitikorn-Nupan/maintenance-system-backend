@@ -2,12 +2,12 @@ package com.ttknp.maintenancesystembackendmodify.dto;
 
 import com.ttknp.maintenancesystembackendmodify.entities.Account;
 import com.ttknp.maintenancesystembackendmodify.entities.EmailChange;
+import com.ttknp.maintenancesystembackendmodify.entities.SignUp;
 import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.entities.UserPhoto;
 import com.ttknp.maintenancesystembackendmodify.exception.ContentNotAllowed;
 import com.ttknp.maintenancesystembackendmodify.helpers.jdbc.select.JdbcSelectExecute;
 import com.ttknp.maintenancesystembackendmodify.helpers.jdbc.update.JdbcUpdateExecute;
-import com.ttknp.maintenancesystembackendmodify.services.mail.EmailService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,15 +16,10 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
 
@@ -35,32 +30,41 @@ public class AccountDTO {
     /** The page sends a small square picture, so this is more than enough */
     public static final int MAX_PHOTO_BYTES = 1024 * 1024;
     private static final int MAX_PHOTO_PIXELS = 1024;
-    private static final Duration LINK_WORKS_FOR = Duration.ofHours(1);
     private static final Duration WAIT_BETWEEN_CHANGES = Duration.ofDays(3);
-    private static final Duration WAIT_BETWEEN_EMAILS = Duration.ofMinutes(1);
+    private static final String LINK_IS_USED = "This link has expired or was already used";
+
+    public record Invitation(String fullname, String email) {
+    }
 
     private final UserDTO userDTO;
-    private final EmailService emailService;
+    private final EmailChangeDTO emailChangeDTO;
+    private final SignUpDTO signUpDTO;
+    private final SocialAccountDTO socialAccountDTO;
     private final JdbcSelectExecute jdbcSelectExecute;
     private final JdbcUpdateExecute jdbcUpdateExecute;
-    private final SecureRandom random = new SecureRandom();
 
-    public AccountDTO(UserDTO userDTO, EmailService emailService, JdbcSelectExecute jdbcSelectExecute, JdbcUpdateExecute jdbcUpdateExecute) {
+    public AccountDTO(UserDTO userDTO, EmailChangeDTO emailChangeDTO, SignUpDTO signUpDTO, SocialAccountDTO socialAccountDTO,
+                      JdbcSelectExecute jdbcSelectExecute, JdbcUpdateExecute jdbcUpdateExecute) {
         this.userDTO = userDTO;
-        this.emailService = emailService;
+        this.emailChangeDTO = emailChangeDTO;
+        this.signUpDTO = signUpDTO;
+        this.socialAccountDTO = socialAccountDTO;
         this.jdbcSelectExecute = jdbcSelectExecute;
         this.jdbcUpdateExecute = jdbcUpdateExecute;
     }
 
     public Account find(Long id) {
         List<UserPhoto> photos = jdbcSelectExecute.selectAllWhere(UserPhoto.class, "uid", id);
-        EmailChange change = findChange("uid", id);
+        User user = findUser(id);
+        EmailChange change = emailChangeDTO.findOf(id);
         LocalDateTime lockedUntil = lockedUntil(change);
         return new Account(
-                findUser(id),
+                user,
                 photos.isEmpty() ? null : "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(photos.get(0).getPhoto()),
-                isWaiting(change) ? change.getEmail() : null,
-                lockedUntil == null ? null : lockedUntil.atZone(ZoneId.systemDefault()).toInstant());
+                EmailChangeDTO.isWaiting(user, change) ? change.getEmail() : null,
+                lockedUntil == null ? null : lockedUntil.atZone(ZoneId.systemDefault()).toInstant(),
+                user.getPassword() != null,
+                socialAccountDTO.findProvidersOf(id));
     }
 
     /** The room and the role stay with the admin */
@@ -82,6 +86,9 @@ public class AccountDTO {
 
     public Account changePassword(Long id, String current, String next) {
         User user = findUser(id);
+        if (user.getEmail() == null) {
+            throw notAllowed("Add an email first. You choose the password with the link that we send there");
+        }
         checkPassword(user, current);
         user.setPassword(userDTO.encodeNew(next == null ? "" : next));
         userDTO.update(user);
@@ -108,34 +115,33 @@ public class AccountDTO {
     public Account requestEmailChange(Long id, String newEmail, String password) {
         User user = findUser(id);
         checkPassword(user, password);
-        if (lockedUntil(findChange("uid", id)) != null) {
+        EmailChange change = emailChangeDTO.findOf(id);
+        if (lockedUntil(change) != null) {
             throw notAllowed("The email was changed less than " + WAIT_BETWEEN_CHANGES.toDays() + " days ago");
         }
-        String email = newEmail == null ? "" : newEmail.trim();
-        if (!email.matches("[^\\s@<>(),;:\"\\[\\]]+@[^\\s@<>(),;:\"\\[\\]]+") || email.length() > 200) {
-            throw notAllowed("Enter a full email, for example name@example.com");
-        }
-        if (email.equalsIgnoreCase(user.getEmail())) {
+        if (newEmail != null && newEmail.trim().equalsIgnoreCase(user.getEmail())) {
             throw notAllowed("This is already your email");
         }
-        sendLink(user, email);
+        emailChangeDTO.checkWaitedSince(change);
+        emailChangeDTO.send(user, newEmail, false);
         return find(id);
     }
 
     /** The password was already checked when the change was asked for */
     @Transactional
     public Account resendEmailChange(Long id) {
-        EmailChange change = findChange("uid", id);
-        if (change == null || change.getConfirmedAt() != null) {
+        EmailChange change = emailChangeDTO.findOf(id);
+        if (!EmailChangeDTO.isOpen(change)) {
             throw notAllowed("There is no new email to confirm");
         }
-        sendLink(findUser(id), change.getEmail());
+        emailChangeDTO.checkWaitedSince(change);
+        emailChangeDTO.send(findUser(id), change.getEmail(), false);
         return find(id);
     }
 
     public Account cancelEmailChange(Long id) {
-        if (isWaiting(findChange("uid", id))) { // one that is done stays, because it says when the next may be
-            jdbcUpdateExecute.deleteOne(EmailChange.class, "uid", id);
+        if (EmailChangeDTO.isOpen(emailChangeDTO.findOf(id))) { // one that is done stays, because it says when the next may be
+            emailChangeDTO.remove(id);
         }
         return find(id);
     }
@@ -143,11 +149,8 @@ public class AccountDTO {
     /** Whoever has the link can read the mail of the new address, so this takes no login. Returns the new email */
     @Transactional
     public String confirmEmailChange(String token) {
-        EmailChange change = token == null ? null : findChange("token_hash", hash(token));
-        if (!isWaiting(change)) {
-            throw notAllowed("This link has expired or was already used");
-        }
-        checkIsFree(change.getEmail());
+        EmailChange change = findWaiting(token, false);
+        emailChangeDTO.checkIsFree(change.getEmail());
         User user = findUser(change.getUid());
         user.setEmail(change.getEmail());
         userDTO.update(user);
@@ -160,44 +163,61 @@ public class AccountDTO {
         return change.getEmail();
     }
 
-    /** A newer link replaces the older one. When sending fails, the transaction brings the older one back */
-    private void sendLink(User user, String email) {
-        checkIsFree(email);
-        EmailChange previous = findChange("uid", user.getId());
-        if (previous != null && previous.getSentAt().plus(WAIT_BETWEEN_EMAILS).isAfter(LocalDateTime.now())) {
-            throw notAllowed("An email was sent less than a minute ago. Wait a moment, then try again");
+    /** Who the link in an invitation or a sign up is for. Like the next method it takes no login, because the link is the proof */
+    public Invitation findInvitation(String token) {
+        SignUp signUp = signUpDTO.findByToken(token);
+        if (signUp != null) {
+            return new Invitation(signUp.getFullname(), signUp.getEmail());
         }
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        jdbcUpdateExecute.deleteOne(EmailChange.class, "uid", user.getId());
-        insert(EmailChange.class, new EmailChange(user.getId(), email, hash(token), LocalDateTime.now()));
-        emailService.sendEmailConfirmation(email, user.getFullname(), token);
+        EmailChange change = findWaiting(token, true);
+        return new Invitation(findUser(change.getUid()).getFullname(), change.getEmail());
     }
 
-    private void checkIsFree(String email) {
-        if (jdbcSelectExecute.selectCount(User.class, "email", email) > 0) {
-            throw notAllowed(email + " is already in use");
+    /** From now on they can log in, with the email that the link was sent to. Returns that email */
+    @Transactional
+    public String acceptInvitation(String token, String password) {
+        SignUp signUp = signUpDTO.findByToken(token);
+        EmailChange change = signUp == null ? findWaiting(token, true) : null;
+        String encoded = userDTO.encodeNew(password == null ? "" : password);
+        if (signUp != null) {
+            if (!signUpDTO.complete(signUp, encoded)) {
+                throw notAllowed(LINK_IS_USED);
+            }
+            return signUp.getEmail();
         }
+        emailChangeDTO.checkIsFree(change.getEmail());
+        if (emailChangeDTO.remove(change.getUid()) == 0) { // the same link was used at the same moment
+            throw notAllowed(LINK_IS_USED);
+        }
+        User user = findUser(change.getUid());
+        user.setEmail(change.getEmail());
+        user.setPassword(encoded);
+        userDTO.update(user);
+        return change.getEmail();
     }
 
+    private EmailChange findWaiting(String token, boolean invitation) {
+        EmailChange change = emailChangeDTO.findByToken(token);
+        User user = change == null ? null : findUser(change.getUid());
+        if (user == null || EmailChangeDTO.isInvitation(user) != invitation || !EmailChangeDTO.isWaiting(user, change)) {
+            throw notAllowed(LINK_IS_USED);
+        }
+        return change;
+    }
+
+    /** Somebody who only logs in with LINE or Google has none to ask for */
     private void checkPassword(User user, String password) {
-        if (!userDTO.hasPassword(user, password)) {
+        if (user.getPassword() != null && !userDTO.hasPassword(user, password)) {
             throw notAllowed("The current password is not correct");
         }
     }
 
-    private User findUser(Long id) {
+    public User findUser(Long id) {
         List<User> users = jdbcSelectExecute.selectAllWhere(User.class, "id", id);
         if (users.isEmpty()) {
             throw notAllowed("This account no longer exists");
         }
         return users.get(0);
-    }
-
-    private EmailChange findChange(String column, Object value) {
-        List<EmailChange> changes = jdbcSelectExecute.selectAllWhere(EmailChange.class, column, value);
-        return changes.isEmpty() ? null : changes.get(0);
     }
 
     private <T> void insert(Class<T> type, T model) {
@@ -206,12 +226,6 @@ public class AccountDTO {
         } catch (Exception exception) {
             throw new ContentNotAllowed(exception);
         }
-    }
-
-    /** Whether the link that was sent still works */
-    private static boolean isWaiting(EmailChange change) {
-        return change != null && change.getConfirmedAt() == null
-                && change.getSentAt().plus(LINK_WORKS_FOR).isAfter(LocalDateTime.now());
     }
 
     /** When the email may be changed again, or null when it may be changed now */
@@ -243,14 +257,6 @@ public class AccountDTO {
             }
         } catch (IOException exception) {
             return false;
-        }
-    }
-
-    private static String hash(String token) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception); // every Java has it
         }
     }
 

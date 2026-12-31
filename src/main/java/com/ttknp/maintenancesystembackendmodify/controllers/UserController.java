@@ -40,6 +40,13 @@ public class UserController {
                 .body(userDTO.editModelByPk(user) > 0);
     }
 
+    /** For an email that is not confirmed yet */
+    @PostMapping(value = "/resendLink", params = "id")
+    public ResponseEntity<Boolean> resendLink(Long id) {
+        userDTO.resendLink(id);
+        return ResponseEntity.ok(true);
+    }
+
     @DeleteMapping(value = "/deleteOne",params = "id")
     public ResponseEntity<Boolean> deleteOne(Long id) {
         return ResponseEntity

@@ -1,11 +1,14 @@
 package com.ttknp.maintenancesystembackendmodify.entities;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ttknp.maintenancesystembackendmodify.helpers.custom_annotations.IgnoreGenerateSQL;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.sql.Date;
+import java.time.Instant;
+import java.util.List;
 
 /** Everybody in the system. A resident without email and password exists for the invoices but can not log in yet */
 @Table(name = "users")
@@ -24,6 +27,20 @@ public class User {
     private String phone;
     @Column(value = "room_number")
     private String roomNumber;
+    /** The email that a link was sent to, until it is confirmed. Only filled in for the list of users */
+    @IgnoreGenerateSQL
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String pendingEmail;
+    @IgnoreGenerateSQL
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Instant linkWorksUntil;
+    /** line, google. Only filled in for the list of users */
+    @IgnoreGenerateSQL
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private List<String> socials;
 
     public User() {
     }
@@ -98,5 +115,29 @@ public class User {
 
     public void setRoomNumber(String roomNumber) {
         this.roomNumber = roomNumber;
+    }
+
+    public String getPendingEmail() {
+        return pendingEmail;
+    }
+
+    public void setPendingEmail(String pendingEmail) {
+        this.pendingEmail = pendingEmail;
+    }
+
+    public Instant getLinkWorksUntil() {
+        return linkWorksUntil;
+    }
+
+    public void setLinkWorksUntil(Instant linkWorksUntil) {
+        this.linkWorksUntil = linkWorksUntil;
+    }
+
+    public List<String> getSocials() {
+        return socials;
+    }
+
+    public void setSocials(List<String> socials) {
+        this.socials = socials;
     }
 }

@@ -1,0 +1,12 @@
+สวัสดีคุณ {{name}}
+
+ขอบคุณที่สมัครสมาชิก Maintenance System ด้วยอีเมล {{email}}
+เปิดลิงก์นี้เพื่อยืนยันว่าเป็นอีเมลของคุณ แล้วตั้งรหัสผ่าน:
+
+{{link}}
+
+ลิงก์ใช้ได้ 3 วัน ถ้าคุณไม่ได้เป็นคนสมัคร ไม่ต้องทำอะไร จะไม่มีการเปิดบัญชีให้อีเมลนี้
+
+---
+You signed up for Maintenance System with {{email}}. Open the link above within 3 days to confirm
+your email and choose a password. If this was not you, ignore this email.

@@ -1,9 +1,11 @@
 package com.ttknp.maintenancesystembackendmodify.controllers;
 
 import com.ttknp.maintenancesystembackendmodify.dto.AccountDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.SocialLoginDTO;
 import com.ttknp.maintenancesystembackendmodify.entities.Account;
 import com.ttknp.maintenancesystembackendmodify.entities.User;
 import com.ttknp.maintenancesystembackendmodify.helpers.custom_annotations.CommonRestAPI;
+import com.ttknp.maintenancesystembackendmodify.services.social.SocialLoginService;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,10 +38,21 @@ public class AccountController {
         }
     }
 
-    private final AccountDTO accountDTO;
+    public record InvitationAnswer(String token, String password) {
+        @Override
+        public String toString() {
+            return "InvitationAnswer";
+        }
+    }
 
-    public AccountController(AccountDTO accountDTO) {
+    private final AccountDTO accountDTO;
+    private final SocialLoginDTO socialLoginDTO;
+    private final SocialLoginService socialLoginService;
+
+    public AccountController(AccountDTO accountDTO, SocialLoginDTO socialLoginDTO, SocialLoginService socialLoginService) {
         this.accountDTO = accountDTO;
+        this.socialLoginDTO = socialLoginDTO;
+        this.socialLoginService = socialLoginService;
     }
 
     @GetMapping
@@ -82,10 +96,33 @@ public class AccountController {
         return accountDTO.cancelEmailChange(user.getId());
     }
 
+    @PostMapping("/social")
+    public Account connectSocial(@AuthenticationPrincipal User user, @RequestBody UserRegisterController.SocialCode code) {
+        socialLoginDTO.connect(user.getId(), socialLoginService.identify(code.provider(), code.code(), code.nonce(), code.codeVerifier()));
+        return accountDTO.find(user.getId());
+    }
+
+    @DeleteMapping("/social")
+    public Account disconnectSocial(@AuthenticationPrincipal User user, @RequestParam String provider) {
+        socialLoginDTO.disconnect(accountDTO.findUser(user.getId()), provider);
+        return accountDTO.find(user.getId());
+    }
+
     /** Open to everybody, because the link may be opened on a phone where nobody is logged in */
     @PostMapping("/email/confirm")
     public Map<String, String> confirmEmailChange(@RequestBody EmailConfirmation confirmation) {
         return Map.of("email", accountDTO.confirmEmailChange(confirmation.token()));
+    }
+
+    /** Open to everybody too: whoever is invited has no login yet. A POST keeps the token out of the logs */
+    @PostMapping("/invitation")
+    public AccountDTO.Invitation findInvitation(@RequestBody EmailConfirmation confirmation) {
+        return accountDTO.findInvitation(confirmation.token());
+    }
+
+    @PostMapping("/invitation/accept")
+    public Map<String, String> acceptInvitation(@RequestBody InvitationAnswer answer) {
+        return Map.of("email", accountDTO.acceptInvitation(answer.token(), answer.password()));
     }
 
 }

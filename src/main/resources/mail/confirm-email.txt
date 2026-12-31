@@ -1,12 +1,12 @@
 สวัสดีคุณ {{name}}
 
-คุณขอเปลี่ยนอีเมลสำหรับเข้าสู่ระบบ Maintenance System เป็น {{email}}
+มีการขอเปลี่ยนอีเมลสำหรับเข้าสู่ระบบ Maintenance System ของคุณเป็น {{email}}
 เปิดลิงก์นี้เพื่อยืนยันว่าเป็นอีเมลของคุณ:
 
 {{link}}
 
-ลิงก์ใช้ได้ 1 ชั่วโมง ถ้าคุณไม่ได้เป็นคนขอ ไม่ต้องทำอะไร อีเมลเดิมจะยังใช้ได้ตามปกติ
+ลิงก์ใช้ได้ 1 ชั่วโมง ถ้าคุณไม่ต้องการเปลี่ยน ไม่ต้องทำอะไร อีเมลเดิมจะยังใช้ได้ตามปกติ
 
 ---
-You asked to log in to Maintenance System with {{email}}. Open the link above within 1 hour to confirm it.
-If this was not you, ignore this email and nothing will change.
+{{email}} was entered as your new login for Maintenance System. Open the link above within 1 hour to confirm it.
+If you do not want this, ignore this email and nothing will change.

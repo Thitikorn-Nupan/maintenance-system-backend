@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ยืนยันอีเมลของคุณ</title>
+  <style>
+    /* Mail apps that drop this block still show everything, only with the wider margins */
+    @media (max-width: 480px) {
+      .outside { padding: 16px 8px !important; }
+      .inside { padding-left: 24px !important; padding-right: 24px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f1f5ee;">
+<div style="display:none;max-height:0;overflow:hidden;">กรอกรหัสนี้ในหน้าที่คุณเปิดค้างไว้ ใช้ได้ 10 นาที</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5ee">
+  <tr>
+    <td class="outside" align="center" style="padding:40px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:520px;border:1px solid #dce3dc;border-radius:16px;font-family:'Segoe UI','Noto Sans Thai','Leelawadee UI',Roboto,Arial,sans-serif;color:#243d35;">
+        <tr>
+          <td class="inside" style="padding:28px 40px 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding-right:12px;"><img src="cid:logo" width="40" height="40" alt="" style="display:block;border:0;"></td>
+                <td style="font-size:16px;font-weight:700;color:#243d35;">Maintenance System</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="inside" style="padding:28px 40px 0;">
+            <h1 style="margin:0;font-size:26px;line-height:1.4;font-weight:700;color:#243d35;">ยืนยันอีเมลของคุณ</h1>
+            <p style="margin:12px 0 0;font-size:16px;line-height:1.7;">สวัสดีคุณ {{name}} กรอกรหัสนี้ในหน้าที่คุณเปิดค้างไว้ เพื่อยืนยันว่า <span style="font-weight:600;word-break:break-all;">{{email}}</span> เป็นอีเมลของคุณ</p>
+          </td>
+        </tr>
+        <tr>
+          <td class="inside" style="padding:16px 40px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr><td bgcolor="#f1f5ee" align="center" style="padding:18px;border-radius:10px;font-size:34px;line-height:1.4;font-weight:700;letter-spacing:8px;text-align:center;color:#243d35;">{{code}}</td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="inside" style="padding:20px 40px 0;">
+            <p style="margin:0;font-size:15px;line-height:1.7;color:#5f6f66;">รหัสใช้ได้ 10 นาที อย่าบอกรหัสนี้กับใคร ถ้าคุณไม่ได้เป็นคนขอ ไม่ต้องทำอะไร</p>
+          </td>
+        </tr>
+        <tr>
+          <td class="inside" style="padding:24px 40px 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #dce3dc;">
+              <tr>
+                <td style="padding-top:20px;font-size:14px;line-height:1.6;color:#5f6f66;">
+                  <p lang="en" style="margin:0;">Your code for Maintenance System is {{code}}. It works for 10 minutes. Do not share it. If you did not ask for it, ignore this email.</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

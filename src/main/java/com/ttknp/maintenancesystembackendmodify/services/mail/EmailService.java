@@ -67,6 +67,30 @@ public class EmailService {
                 "link", appUrl + "/confirm-email?token=" + token));
     }
 
+    /** Lets somebody who was added by the admin choose their password */
+    public void sendInvitation(String to, String fullname, String token) {
+        send(to, "ยืนยันอีเมลและตั้งรหัสผ่านของคุณ - Maintenance System", "invitation", Map.of(
+                "name", fullname == null ? "" : fullname,
+                "email", to,
+                "link", appUrl + "/set-password?token=" + token));
+    }
+
+    /** Lets somebody who asked for it themselves confirm their email and choose a password */
+    public void sendSignUp(String to, String fullname, String token) {
+        send(to, "ยืนยันอีเมลเพื่อสมัครสมาชิก - Maintenance System", "sign-up", Map.of(
+                "name", fullname == null ? "" : fullname,
+                "email", to,
+                "link", appUrl + "/set-password?token=" + token));
+    }
+
+    /** For somebody who is waiting on the page. The subject has the code too, because a phone shows that on its lock screen */
+    public void sendCode(String to, String fullname, String code) {
+        send(to, code + " คือรหัสยืนยันอีเมลของคุณ - Maintenance System", "code", Map.of(
+                "name", fullname == null ? "" : fullname,
+                "email", to,
+                "code", code));
+    }
+
     private void send(String to, String subject, String template, Map<String, String> values) {
         if (sender.getHost() == null || sender.getHost().isBlank()) {
             throw new ContentNotAllowed(new IllegalStateException("Sending email is not set up on the server"));

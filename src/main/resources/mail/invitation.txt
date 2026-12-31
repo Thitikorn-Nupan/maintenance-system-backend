@@ -1,0 +1,12 @@
+สวัสดีคุณ {{name}}
+
+ผู้ดูแลหอพักเพิ่มคุณเข้าระบบ Maintenance System แล้ว ด้วยอีเมล {{email}}
+เปิดลิงก์นี้เพื่อยืนยันว่าเป็นอีเมลของคุณ แล้วตั้งรหัสผ่าน:
+
+{{link}}
+
+ลิงก์ใช้ได้ 3 วัน ถ้าคุณไม่ได้พักอยู่ที่หอพักนี้ ไม่ต้องทำอะไร จะไม่มีการเปิดบัญชีให้อีเมลนี้
+
+---
+The dormitory office added you to Maintenance System with {{email}}. Open the link above within 3 days to confirm
+your email and choose a password. If you do not live there, ignore this email.

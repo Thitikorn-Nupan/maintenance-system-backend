@@ -1,0 +1,10 @@
+สวัสดีคุณ {{name}}
+
+รหัสยืนยันอีเมลของคุณคือ {{code}}
+กรอกรหัสนี้ในหน้าที่คุณเปิดค้างไว้ เพื่อยืนยันว่า {{email}} เป็นอีเมลของคุณ
+
+รหัสใช้ได้ 10 นาที อย่าบอกรหัสนี้กับใคร ถ้าคุณไม่ได้เป็นคนขอ ไม่ต้องทำอะไร
+
+---
+Your code for Maintenance System is {{code}}. It works for 10 minutes. Do not share it. If you did not ask for it,
+ignore this email.

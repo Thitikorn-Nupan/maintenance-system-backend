@@ -5,9 +5,12 @@ import com.ttknp.maintenancesystembackendmodify.dto.AccountDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.CompanyDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.InvoiceDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.RoomDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.SignUpDTO;
+import com.ttknp.maintenancesystembackendmodify.dto.SocialLoginDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.UserDTO;
 import com.ttknp.maintenancesystembackendmodify.dto.ProblemDTO;
 import com.ttknp.maintenancesystembackendmodify.entities.User;
+import com.ttknp.maintenancesystembackendmodify.services.social.SocialLoginService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -49,6 +52,12 @@ class SecurityConfigurationTest {
     private RoomDTO roomDTO;
     @MockitoBean
     private InvoiceDTO invoiceDTO;
+    @MockitoBean
+    private SignUpDTO signUpDTO;
+    @MockitoBean
+    private SocialLoginDTO socialLoginDTO;
+    @MockitoBean
+    private SocialLoginService socialLoginService;
 
     @Test
     void maintenanceHistoryNeedsAnAdmin() throws Exception {
@@ -77,6 +86,7 @@ class SecurityConfigurationTest {
                 get("/api/register/selectOne?id=1"),
                 delete("/api/company/deleteOne?cid=1"),
                 delete("/api/user/deleteOne?id=1"),
+                post("/api/user/resendLink?id=1"),
                 put("/api/user/updateOne").contentType("application/json").content("{}")}) {
             mockMvc.perform(request.with(authentication(resident))).andExpect(status().isForbidden());
         }
@@ -94,9 +104,20 @@ class SecurityConfigurationTest {
     }
 
     @Test
+    void signingUpTakesNoLogin() throws Exception {
+        for (String url : new String[]{"signUp", "social/start", "social/login", "social/signUp", "social/email", "social/confirm"}) {
+            mockMvc.perform(post("/api/register/" + url).contentType("application/json").content("{}")).andExpect(status().isOk());
+        }
+        mockMvc.perform(post("/api/account/social").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void confirmingAnEmailTakesNoLogin() throws Exception {
         when(accountDTO.confirmEmailChange("t")).thenReturn("new@example.com");
         mockMvc.perform(post("/api/account/email/confirm").contentType("application/json").content("{\"token\":\"t\"}")).andExpect(status().isOk());
+        when(accountDTO.acceptInvitation("t", "p")).thenReturn("new@example.com");
+        mockMvc.perform(post("/api/account/invitation").contentType("application/json").content("{\"token\":\"t\"}")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/account/invitation/accept").contentType("application/json").content("{\"token\":\"t\",\"password\":\"p\"}")).andExpect(status().isOk());
         mockMvc.perform(post("/api/account/email").contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
     }
 

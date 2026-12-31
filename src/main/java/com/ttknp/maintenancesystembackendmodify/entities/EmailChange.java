@@ -5,7 +5,7 @@ import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
 
-/** The last email change of somebody. The email becomes theirs once they open the link that was sent there */
+/** The last email change of somebody, or the invitation of somebody without a login. The email becomes theirs with the link that was sent there */
 @Table(name = "email_changes")
 public class EmailChange {
 
